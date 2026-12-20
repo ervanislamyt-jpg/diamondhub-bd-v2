@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>টপ আপ শপ</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand" id="bn">...</div>
+    <nav>
+      <span class="chip" id="rankChip" hidden></span>
+      <span class="chip wallet" id="walletChip" hidden></span>
+      <button id="codesBtn" hidden>My Codes</button>
+      <span id="who" hidden></span>
+      <button id="logoutBtn" hidden>লগআউট</button>
+      <a href="#packs">প্যাকেজ</a><a href="#orders">আমার অর্ডার</a><a href="#help">সাহায্য</a>
+    </nav>
+  </header>
+
+  <div class="notice" id="notice" hidden></div>
+  <h1>ফ্রি ফায়ার ডায়মন্ড, UID দিয়ে সরাসরি টপ আপ</h1>
+  <p class="lead">নিজের নম্বর দিয়ে অ্যাকাউন্ট খুলুন, প্যাকেজ বাছুন, পেমেন্ট করে অর্ডার দিন। পরে একই নম্বরে ঢুকে অর্ডার Pending না Confirmed তা দেখতে পারবেন।</p>
+
+  <h2 id="special-h" hidden>⭐ স্পেশাল অফার</h2>
+  <div class="grid" id="special"></div>
+
+  <h2 id="packs">ডায়মন্ড প্যাকেজ</h2>
+  <div class="grid" id="dia"></div>
+
+  <h2>Weekly, Monthly ও অন্যান্য অফার</h2>
+  <div class="grid" id="pass"></div>
+
+  <h2>অর্ডার করুন</h2>
+  <form id="f" novalidate>
+    <div><label for="uid">প্লেয়ার UID</label>
+      <input id="uid" type="tel" inputmode="numeric" autocomplete="off" placeholder="যেমন 1234567890">
+      <div class="hint">গেমের প্রোফাইল থেকে UID কপি করুন (৮–১২ সংখ্যা)।</div><div class="err" id="e-uid"></div></div>
+    <div><label>পেমেন্ট মাধ্যম</label><div class="pays" id="pays"></div></div>
+    <div class="instr" id="instr"></div>
+    <div><label for="trx">ট্রানজ্যাকশন আইডি (TrxID)</label>
+      <input id="trx" type="text" autocomplete="off" placeholder="যেমন 9A7B6C5D4E"><div class="err" id="e-trx"></div></div>
+    <div class="sum"><span id="sel">কোনো প্যাকেজ বাছা হয়নি</span><strong id="tot">৳0</strong></div>
+    <div class="err" id="e-pack"></div>
+    <button class="go" type="submit">অর্ডার জমা দিন</button>
+  </form>
+  <div class="done" id="done" hidden></div>
+
+  <h2 id="orders">আমার অর্ডার</h2>
+  <div id="loginHint" class="empty" hidden>অর্ডার দিলে বা আগের অর্ডার দেখতে চাইলে নম্বর দিয়ে ঢুকুন (উপরের ফর্ম জমা দিলেই ঢোকার পপআপ আসবে)।</div>
+  <div id="ol"></div>
+
+  <h2 id="help">সাহায্য</h2>
+  <a class="wa" id="wa" hidden></a><a class="wa" id="tg" hidden>Telegram সাপোর্ট</a>
+  <footer>এটি Garena-র অফিসিয়াল সাইট নয়।</footer>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<div class="modal-bg" id="codesModal" hidden>
+  <div class="modal">
+    <h2 style="margin:0">My Codes</h2>
+    <p class="hint" style="margin:0">ব্যালেন্স যোগ করতে আপনার কোডটি এখানে বসান। কোড শুধু একবারই ব্যবহার করা যাবে।</p>
+    <div><label for="codeIn">কোড</label><input id="codeIn" type="text" autocomplete="off" placeholder="যেমন DH1A2B3C4D" style="text-transform:uppercase"><div class="err" id="e-code"></div></div>
+    <button class="go" id="codeGo">রিডিম করুন</button>
+    <button class="mini" id="codeCancel">বন্ধ করুন</button>
+  </div>
+</div>
+
+<div class="modal-bg" id="loginModal" hidden>
+  <div class="modal">
+    <h2 style="margin:0">নম্বর দিয়ে ঢুকুন</h2>
+    <p class="hint" style="margin:0">নতুন নম্বর হলে এটাই আপনার একাউন্ট হয়ে যাবে। PIN মনে রাখুন, পরে একই PIN লাগবে।</p>
+    <div><label for="lp">ফোন নম্বর</label><input id="lp" type="tel" inputmode="numeric" placeholder="01XXXXXXXXX"><div class="err" id="e-lp"></div></div>
+    <div><label for="lpin">৪–৬ সংখ্যার PIN</label><input id="lpin" type="password" inputmode="numeric" placeholder="••••"><div class="err" id="e-lpin"></div></div>
+    <button class="go" id="loginGo">ঢুকুন</button>
+    <button class="mini" id="loginCancel">বাতিল</button>
+  </div>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>

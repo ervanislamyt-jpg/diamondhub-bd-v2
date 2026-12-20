@@ -1,0 +1,21 @@
+{
+  "name": "diamondhub-bd",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DiamondHub BD - Free Fire top-up shop with customer login and admin panel",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "cookie-parser": "^1.4.6",
+    "jsonwebtoken": "^9.0.2",
+    "bcryptjs": "^2.4.3",
+    "dotenv": "^16.4.5"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

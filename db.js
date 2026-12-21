@@ -8,23 +8,22 @@ const DOC_ID = "main"; // পুরো দোকানের তথ্য এক
 const DEFAULTS = {
   settings: {
     shop: "DiamondHub BD",
-    notice: "দাম নমুনা। অ্যাডমিন প্যানেল থেকে নিজের দাম বসান।",
-    whatsapp: "8801705164935",
+    notice: " 100% safety পাবেন এখানে ",
+    whatsapp: "+971 0552793419 ",
     telegram: "",
     pays: [{ name: "bKash", number: "01767952819" }],
     diamonds: [
-      { name: "25 ডায়মন্ড", price: 25 },
       { name: "50 ডায়মন্ড", price: 40 },
-      { name: "115 ডায়মন্ড", price: 80 },
-      { name: "240 ডায়মন্ড", price: 160 },
+      { name: "115 ডায়মন্ড", price: 90 },
+      { name: "240 ডায়মন্ড", price: 190 },
       { name: "610 ডায়মন্ড", price: 400 },
       { name: "1240 ডায়মন্ড", price: 800 }
     ],
     passes: [
-      { name: "Weekly Light", price: 25 },
-      { name: "Weekly", price: 119 },
-      { name: "Monthly", price: 399 },
-      { name: "Level Up Pass", price: 200 }
+      { name: "Weekly Light", price: 50 },
+      { name: "Weekly", price: 170 },
+      { name: "Monthly", price: 820 },
+      { name: "Level Up Pass", price: 820 }
     ],
     specials: [
       { name: "স্পেশাল ৭৫% বোনাস প্যাক", price: 500, note: "সীমিত সময়ের জন্য, স্টক ফুরিয়ে গেলে বন্ধ হয়ে যাবে" }

@@ -117,4 +117,24 @@
       var box = $("settingsCard"); box.innerHTML = "";
       box.appendChild(fld("শপের নাম", settings.shop, function (v) { settings.shop = v; }));
       box.appendChild(fld("নোটিশ (খালি রাখলে দেখাবে না)", settings.notice, function (v) { settings.notice = v; }));
-      box.appendChild(fld("WhatsApp নম্বর (01… বা 880…)", settings.whats
+      box.appendChild(fld("WhatsApp নম্বর (01… বা 880…)", settings.whatsapp, function (v) { settings.whatsapp = v; }, "tel"));
+      box.appendChild(fld("Telegram লিংক (https://…)", settings.telegram, function (v) { settings.telegram = v; }));
+      box.appendChild(listEditor("পেমেন্ট মাধ্যম", settings.pays, { name: "", number: "" }, [{ k: "name", t: "text", ph: "মাধ্যম (bKash)" }, { k: "number", t: "tel", ph: "নম্বর" }]));
+      box.appendChild(listEditor("ডায়মন্ড প্যাকেজ", settings.diamonds, { name: "", price: 0 }, [{ k: "name", t: "text", ph: "নাম" }, { k: "price", t: "number", ph: "দাম ৳" }]));
+      box.appendChild(listEditor("Weekly/Monthly অফার", settings.passes, { name: "", price: 0 }, [{ k: "name", t: "text", ph: "নাম" }, { k: "price", t: "number", ph: "দাম ৳" }]));
+      box.appendChild(listEditor("⭐ স্পেশাল অফার", settings.specials, { name: "", price: 0, note: "" }, [{ k: "name", t: "text", ph: "নাম" }, { k: "price", t: "number", ph: "দাম ৳" }, { k: "note", t: "text", ph: "ছোট বিবরণ (ঐচ্ছিক)" }]));
+      var save = el("button", "go", "সংরক্ষণ করুন");
+      save.onclick = function () {
+        api("/api/admin/settings", { method: "POST", body: JSON.stringify(settings) })
+          .then(function () { toast("সংরক্ষণ হয়েছে।"); })
+          .catch(function () { toast("সংরক্ষণ করা যায়নি।"); });
+      };
+      box.appendChild(save);
+    });
+  }
+
+  api("/api/admin/me").then(function (r) {
+    showLoggedIn(r.loggedIn);
+    if (r.loggedIn) { loadOrders(); loadSettings(); loadCodes(); }
+  });
+})();

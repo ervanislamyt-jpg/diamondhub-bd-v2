@@ -1,9 +1,9 @@
-// খুব ছোট দোকানের জন্য সাধারণ ফাইল-ভিত্তিক ডাটাবেস।
-// সব তথ্য data/store.json ফাইলে জমা থাকে। বড় দোকান হলে পরে PostgreSQL/MySQL-এ সরানো ভালো।
-const fs = require("fs");
-const path = require("path");
+// এখন সব তথ্য MongoDB Atlas-এর ফ্রি ডাটাবেসে জমা থাকে — সার্ভার রিস্টার্ট/ঘুম থেকে জাগলেও
+// ডেটা হারাবে না, কারণ এটা Render-এর নিজের (ephemeral) ফাইল সিস্টেমে না, বাইরের ডাটাবেসে থাকে।
+const { MongoClient } = require("mongodb");
 
-const FILE = path.join(__dirname, "data", "store.json");
+const MONGODB_URI = process.env.MONGODB_URI;
+const DOC_ID = "main"; // পুরো দোকানের তথ্য একটাই ডকুমেন্ট হিসেবে জমা থাকে
 
 const DEFAULTS = {
   settings: {
@@ -35,36 +35,44 @@ const DEFAULTS = {
   codes: []    // { code, amount, used, usedBy, usedAt, createdAt }
 };
 
-function ensureFile() {
-  const dir = path.dirname(FILE);
-  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-  if (!fs.existsSync(FILE)) {
-    fs.writeFileSync(FILE, JSON.stringify(DEFAULTS, null, 2));
+let clientPromise = null;
+function getClient() {
+  if (!MONGODB_URI) {
+    throw new Error("MONGODB_URI দেওয়া নেই। Render-এর Environment Variables-এ এটা বসান।");
   }
+  if (!clientPromise) {
+    const client = new MongoClient(MONGODB_URI);
+    clientPromise = client.connect().then(() => client);
+  }
+  return clientPromise;
 }
 
-function read() {
-  ensureFile();
-  try {
-    return JSON.parse(fs.readFileSync(FILE, "utf8"));
-  } catch (e) {
-    return JSON.parse(JSON.stringify(DEFAULTS));
-  }
+async function getCollection() {
+  const client = await getClient();
+  const db = client.db(process.env.MONGODB_DB || "diamondhub");
+  return db.collection("store");
 }
 
-// লেখার সময় একটার পর একটা কাজ করে, যাতে দুটো লেখা একসাথে চলে ফাইল নষ্ট না করে।
+async function read() {
+  const col = await getCollection();
+  const doc = await col.findOne({ _id: DOC_ID });
+  if (!doc) {
+    const fresh = Object.assign({ _id: DOC_ID }, JSON.parse(JSON.stringify(DEFAULTS)));
+    await col.insertOne(fresh);
+    return fresh;
+  }
+  return doc;
+}
+
+// একই সময়ে একাধিক লেখা এলে একটার পর একটা হয়, যাতে ডেটা এলোমেলো না হয়
 let writeChain = Promise.resolve();
 function write(data) {
-  writeChain = writeChain.then(
-    () =>
-      new Promise((resolve, reject) => {
-        const tmp = FILE + ".tmp";
-        fs.writeFile(tmp, JSON.stringify(data, null, 2), (err) => {
-          if (err) return reject(err);
-          fs.rename(tmp, FILE, (err2) => (err2 ? reject(err2) : resolve()));
-        });
-      })
-  );
+  writeChain = writeChain.then(async () => {
+    const col = await getCollection();
+    const toSave = Object.assign({}, data);
+    delete toSave._id;
+    await col.replaceOne({ _id: DOC_ID }, Object.assign({ _id: DOC_ID }, toSave), { upsert: true });
+  });
   return writeChain;
 }
 

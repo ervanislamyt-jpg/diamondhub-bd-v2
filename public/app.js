@@ -193,4 +193,91 @@
   $("loginGo").onclick = function () {
     var phone = $("lp").value.trim(), pin = $("lpin").value.trim();
     $("e-lp").textContent = ""; $("e-lpin").textContent = "";
-    if (!/^(01\d{9}|8801\d
+    if (!/^(01\d{9}|8801\d{9})$/.test(phone.replace(/\s/g, ""))) { $("e-lp").textContent = "সঠিক ফোন নম্বর দিন (01XXXXXXXXX)।"; return; }
+    if (!/^\d{4,6}$/.test(pin)) { $("e-lpin").textContent = "PIN ৪ থেকে ৬ সংখ্যার হতে হবে।"; return; }
+    api("/api/auth/login", { method: "POST", body: JSON.stringify({ phone: phone, pin: pin }) })
+      .then(function () {
+        $("loginModal").hidden = true;
+        return refreshMe();
+      })
+      .then(function () {
+        if (state.pendingSubmit) { state.pendingSubmit = false; submitOrder(); }
+        else toast("ঢোকা হয়েছে।");
+      })
+      .catch(function (e) { $("e-lpin").textContent = typeof e === "string" ? e : "লগইন করা যায়নি।"; });
+  };
+  $("logoutBtn").onclick = function () {
+    api("/api/auth/logout", { method: "POST" }).then(function () { refreshMe(); toast("লগআউট হয়েছে।"); });
+  };
+
+  // ---------- অর্ডার জমা ----------
+  function validateForm() {
+    var uid = $("uid").value.trim(), trx = $("trx").value.trim().toUpperCase(), ok = true;
+    $("e-uid").textContent = ""; $("e-trx").textContent = ""; $("e-pack").textContent = "";
+    if (!state.sel) { $("e-pack").textContent = "প্রথমে একটি প্যাকেজ বাছুন।"; ok = false; }
+    if (state.useWallet) {
+      if (state.sel && state.balance < state.sel.price) { $("e-pack").textContent = "ওয়ালেটে যথেষ্ট ব্যালেন্স নেই।"; ok = false; }
+    } else {
+      if (!(state.settings.pays || [])[state.pay]) { $("e-pack").textContent = "পেমেন্ট মাধ্যম এখনো চালু হয়নি।"; ok = false; }
+      if (!/^[A-Z0-9]{6,14}$/.test(trx)) { $("e-trx").textContent = "TrxID সঠিকভাবে লিখুন (৬–১৪ অক্ষর/সংখ্যা)।"; ok = false; }
+    }
+    if (!/^\d{8,12}$/.test(uid)) { $("e-uid").textContent = "UID ৮ থেকে ১২ সংখ্যার হতে হবে।"; ok = false; }
+    return ok;
+  }
+
+  function submitOrder() {
+    var uid = $("uid").value.trim(), trx = $("trx").value.trim().toUpperCase();
+    var payName = state.useWallet ? "wallet" : (state.settings.pays[state.pay] && state.settings.pays[state.pay].name);
+    api("/api/orders", {
+      method: "POST",
+      body: JSON.stringify({ kind: state.sel.kind, name: state.sel.name, price: state.sel.price, uid: uid, pay: payName, trx: trx })
+    }).then(function (r) {
+      var o = r.order;
+      if (typeof r.walletBalance === "number") { state.balance = r.walletBalance; renderWalletChip(); }
+      var dn = $("done"); dn.innerHTML = "";
+      dn.appendChild(el("div", null, "অর্ডার #" + o.id + " জমা হয়েছে। স্ট্যাটাস এখন Pending — নিচে \"আমার অর্ডার\"-এ পরে দেখা যাবে।"));
+      if (!state.useWallet && state.settings.whatsapp) {
+        var msg = "অর্ডার #" + o.id + "\nপ্যাকেজ: " + o.name + " (৳" + bn(o.price) + ")\nUID: " + uid + "\nপেমেন্ট: " + o.pay + "\nTrxID: " + trx;
+        var a = el("a", "wa", "WhatsApp-এ অর্ডার জানিয়ে দিন");
+        a.href = "https://wa.me/" + state.settings.whatsapp + "?text=" + encodeURIComponent(msg);
+        a.target = "_blank"; a.rel = "noopener";
+        dn.appendChild(a);
+      }
+      dn.hidden = false;
+      $("uid").value = ""; $("trx").value = "";
+      dn.scrollIntoView();
+      loadMine();
+    }).catch(function (e) {
+      $("e-trx").textContent = typeof e === "string" ? e : "অর্ডার জমা দেওয়া যায়নি।";
+    });
+  }
+
+  $("f").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    if (!validateForm()) return;
+    if (!state.loggedIn) { state.pendingSubmit = true; openLogin(); return; }
+    submitOrder();
+  });
+
+  // ---------- My Codes / রিডিম ----------
+  $("codesBtn").onclick = function () {
+    $("e-code").textContent = ""; $("codeIn").value = ""; $("codesModal").hidden = false;
+  };
+  $("codeCancel").onclick = function () { $("codesModal").hidden = true; };
+  $("codeGo").onclick = function () {
+    var code = $("codeIn").value.trim().toUpperCase();
+    $("e-code").textContent = "";
+    if (!code) { $("e-code").textContent = "কোড লিখুন।"; return; }
+    api("/api/wallet/redeem", { method: "POST", body: JSON.stringify({ code: code }) })
+      .then(function (r) {
+        state.balance = r.balance; renderWalletChip(); if (state.settings) renderPays();
+        $("codesModal").hidden = true;
+        toast("৳" + bn(r.amount) + " যোগ হয়েছে। নতুন ব্যালেন্স ৳" + bn(r.balance));
+      })
+      .catch(function (e) { $("e-code").textContent = typeof e === "string" ? e : "কোড রিডিম করা যায়নি।"; });
+  };
+
+  // ---------- শুরু ----------
+  api("/api/settings").then(applySettings).catch(function () { toast("দোকানের তথ্য লোড করা যায়নি।"); });
+  refreshMe();
+})();

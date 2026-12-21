@@ -1,6 +1,3 @@
-console.log("BOOT: server.js started");
-process.on("uncaughtException", function (e) { console.error("BOOT ERROR:", e && e.stack || e); });
-process.on("unhandledRejection", function (e) { console.error("BOOT ERROR (promise):", e); });
 require("dotenv").config();
 const express = require("express");
 const cookieParser = require("cookie-parser");
@@ -57,19 +54,17 @@ function authAdmin(req, res, next) {
   }
 }
 function publicSettings(s) {
-  // গ্রাহককে পেমেন্ট নম্বর দেখানো দরকার, কিন্তু ভবিষ্যতে এখানেই ফিল্টার করা সহজ থাকবে
   return s;
 }
 
 // ---------- গ্রাহক: লগইন/সাইনআপ একসাথে ----------
-// একই নম্বরে প্রথমবার এলে নতুন একাউন্ট হয়ে যায় (PIN সেট করে), পরে একই PIN দিয়ে ঢুকতে হয়।
 app.post("/api/auth/login", async (req, res) => {
   const phone = normalizePhone(req.body.phone);
   const pin = String(req.body.pin || "");
   if (!phone) return res.status(400).json({ error: "নম্বরটি সঠিক নয়। ০১XXXXXXXXX ফরম্যাটে দিন।" });
   if (!/^\d{4,6}$/.test(pin)) return res.status(400).json({ error: "PIN ৪ থেকে ৬ সংখ্যার হতে হবে।" });
 
-  const data = db.read();
+  const data = await db.read();
   let user = data.users.find((u) => u.phone === phone);
   if (!user) {
     const pinHash = await bcrypt.hash(pin, 10);
@@ -109,15 +104,15 @@ app.get("/api/auth/me", (req, res) => {
 function findUser(data, phone) {
   return data.users.find((u) => u.phone === phone);
 }
-app.get("/api/wallet/me", authCustomer, (req, res) => {
-  const data = db.read();
+app.get("/api/wallet/me", authCustomer, async (req, res) => {
+  const data = await db.read();
   const u = findUser(data, req.phone);
   res.json({ balance: u ? u.walletBalance || 0 : 0 });
 });
 app.post("/api/wallet/redeem", authCustomer, async (req, res) => {
   const code = String(req.body.code || "").trim().toUpperCase();
   if (!code) return res.status(400).json({ error: "কোড লিখুন।" });
-  const data = db.read();
+  const data = await db.read();
   const c = data.codes.find((x) => x.code === code);
   if (!c) return res.status(404).json({ error: "এই কোডটি সঠিক নয়।" });
   if (c.used) return res.status(409).json({ error: "এই কোডটি আগেই ব্যবহার হয়ে গেছে।" });
@@ -132,8 +127,8 @@ app.post("/api/wallet/redeem", authCustomer, async (req, res) => {
 });
 
 // ---------- গ্রাহক: দোকানের তথ্য ----------
-app.get("/api/settings", (req, res) => {
-  const data = db.read();
+app.get("/api/settings", async (req, res) => {
+  const data = await db.read();
   res.json(publicSettings(data.settings));
 });
 
@@ -143,7 +138,7 @@ app.post("/api/orders", authCustomer, async (req, res) => {
   if (!name || !(price > 0)) return res.status(400).json({ error: "প্যাকেজ সঠিক নয়।" });
   if (!/^\d{8,12}$/.test(String(uid || ""))) return res.status(400).json({ error: "UID ৮–১২ সংখ্যার হতে হবে।" });
 
-  const data = db.read();
+  const data = await db.read();
   const payingByWallet = pay === "wallet";
   let trxClean = "";
   let u = null;
@@ -170,7 +165,7 @@ app.post("/api/orders", authCustomer, async (req, res) => {
     uid: String(uid),
     pay: payingByWallet ? "ওয়ালেট" : (pay || ""),
     trx: payingByWallet ? "WALLET" : trxClean,
-    status: "pending", // pending -> confirmed | cancelled
+    status: "pending",
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString()
   };
@@ -180,8 +175,8 @@ app.post("/api/orders", authCustomer, async (req, res) => {
   res.json({ ok: true, order, walletBalance: u ? u.walletBalance : undefined });
 });
 
-app.get("/api/orders/mine", authCustomer, (req, res) => {
-  const data = db.read();
+app.get("/api/orders/mine", authCustomer, async (req, res) => {
+  const data = await db.read();
   const mine = data.orders.filter((o) => o.phone === req.phone);
   res.json({ orders: mine });
 });
@@ -216,8 +211,8 @@ app.get("/api/admin/me", (req, res) => {
 });
 
 // ---------- অ্যাডমিন: অর্ডার দেখা ও স্ট্যাটাস বদলানো ----------
-app.get("/api/admin/orders", authAdmin, (req, res) => {
-  const data = db.read();
+app.get("/api/admin/orders", authAdmin, async (req, res) => {
+  const data = await db.read();
   res.json({ orders: data.orders });
 });
 app.post("/api/admin/orders/:id/status", authAdmin, async (req, res) => {
@@ -225,7 +220,7 @@ app.post("/api/admin/orders/:id/status", authAdmin, async (req, res) => {
   if (!["pending", "confirmed", "cancelled"].includes(status)) {
     return res.status(400).json({ error: "স্ট্যাটাস সঠিক নয়।" });
   }
-  const data = db.read();
+  const data = await db.read();
   const o = data.orders.find((x) => x.id === req.params.id);
   if (!o) return res.status(404).json({ error: "অর্ডার পাওয়া যায়নি।" });
   o.status = status;
@@ -235,14 +230,14 @@ app.post("/api/admin/orders/:id/status", authAdmin, async (req, res) => {
 });
 
 // ---------- অ্যাডমিন: ওয়ালেট কোড ----------
-app.get("/api/admin/codes", authAdmin, (req, res) => {
-  const data = db.read();
+app.get("/api/admin/codes", authAdmin, async (req, res) => {
+  const data = await db.read();
   res.json({ codes: data.codes });
 });
 app.post("/api/admin/codes", authAdmin, async (req, res) => {
   const amount = Number(req.body.amount);
   if (!(amount > 0)) return res.status(400).json({ error: "টাকার পরিমাণ সঠিক নয়।" });
-  const data = db.read();
+  const data = await db.read();
   const code = "DH" + crypto.randomBytes(4).toString("hex").toUpperCase();
   const entry = { code, amount, used: false, usedBy: null, usedAt: null, createdAt: new Date().toISOString() };
   data.codes.unshift(entry);
@@ -253,7 +248,7 @@ app.post("/api/admin/codes", authAdmin, async (req, res) => {
 // ---------- অ্যাডমিন: দোকানের সেটিংস বদলানো ----------
 app.post("/api/admin/settings", authAdmin, async (req, res) => {
   const incoming = req.body || {};
-  const data = db.read();
+  const data = await db.read();
   data.settings = {
     shop: String(incoming.shop || "").trim() || data.settings.shop,
     notice: String(incoming.notice || ""),
